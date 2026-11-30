@@ -3,141 +3,317 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Proyecto 21 · Fiscalización y registro portuario</title>
+<title>Proyecto 21 · Métodos de Ordenamiento y Búsqueda</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="prog"></div>
-<header class="top"><strong>Proyecto 21</strong>
-  <nav><a href="#inicio">Inicio</a><a href="#datos">Datos</a><a href="#panorama">Panorama</a><a href="#orden">Ordenamiento</a><a href="#busqueda">Búsqueda</a><a href="#stats">Estadísticas</a><a href="#fuentes">Fuentes</a></nav>
-</header>
-<main>
-<section id="inicio" class="hero">
-  <i class="cnt" style="top:10%;right:6%;background:#14b8b0"></i><i class="cnt" style="top:26%;right:22%;background:#f5a524;animation-delay:-2s"></i><i class="cnt" style="top:12%;right:38%;background:#e5484d;animation-delay:-4s"></i><i class="cnt" style="top:48%;right:10%;background:#2f6fed;animation-delay:-1s"></i><i class="cnt" style="top:40%;right:31%;background:#30a46c;animation-delay:-3s"></i>
-  <div class="olas" aria-hidden="true"><svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path fill="rgba(20,184,176,.45)" d="M0 60q150-50 300 0t300 0 300 0 300 0V120H0Z"/></svg><svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path fill="#f3f6f9" d="M0 70q150-45 300 0t300 0 300 0 300 0V120H0Z"/></svg></div>
-  <h1>Fiscalización y registro de tráfico y contenedores en puertos marítimos nacionales</h1>
-  <h3>Introducción</h3>
-  <p>Los puertos marítimos son puntos clave del comercio exterior de México: por ellos entran y salen mercancías que abastecen a la industria y al consumo. Cada operación genera información (contenedores, pesos, fechas, líneas navieras, trámite aduanal) que debe organizarse para poder consultarse con rapidez. Este proyecto escolar compara algoritmos de ordenamiento y búsqueda sobre registros cargados en la memoria RAM del navegador, midiendo tiempo, comparaciones y movimientos. La aplicación no está conectada a sistemas oficiales de SEMAR ni de las ASIPONA: solo procesa el archivo CSV que tú selecciones, y ese archivo no sale de tu equipo.</p>
-  <div class="cards">
-    <div class="card"><span>Registros cargados</span><b id="k-total">0</b></div>
-    <div class="card"><span>Estado de la carga</span><b id="k-estado">Sin datos</b></div>
-    <div class="card"><span>Tiempo de carga (ns)</span><b id="k-carga">—</b></div>
-    <div class="card"><span>Ordenado por</span><b id="k-orden">—</b></div>
-  </div>
-  <p class="acciones"><button id="btn-demo" class="btn glow">Cargar los 15,000 registros incluidos</button> <a class="btn" href="data/registros_puertos_15000.csv" download>Descargar CSV</a> <a class="btn" href="data/registros_puertos_15000.xlsx" download>Descargar Excel</a></p>
-</section>
 
-<section id="datos">
-  <h2>1. Carga y visualización de datos</h2>
-  <p>Selecciona un CSV con las 10 columnas: <code>id_contenedor_teu, peso_bruto_kg, fecha_atracadero (AAAAMMDD), puerto_operacion, linea_naviera, estado, municipio, tipo_carga, estatus_aduanal, costo_maniobra_usd</code>. Acepta 15,000 registros o más.</p>
-  <label class="btn">Seleccionar archivo CSV<input id="csv" type="file" accept=".csv,text/csv" hidden></label>
-  <label class="btn off" id="lbl-csv2">Agregar segundo lote (CSV)<input id="csv2" type="file" accept=".csv,text/csv" hidden disabled></label>
-  <pre id="estado-carga" class="msg">Aún no se ha cargado ningún archivo.</pre>
-  <h3>Primeros 30 registros</h3><div id="t-primeros" class="scroll"></div>
-  <h3>Últimos 30 registros</h3><div id="t-ultimos" class="scroll"></div>
-</section>
+<!-- Íconos reutilizables -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 48 40"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9q5.500-8 11 0t11 0 11 0 11 0" stroke="#c4e3fa" stroke-width="2.800"/><path d="M2 20q5.500-8 11 0t11 0 11 0 11 0" stroke="#7cc0ec" stroke-width="3.400"/><path d="M2 31q5.500-8 11 0t11 0 11 0 11 0" stroke="#3f9ade" stroke-width="4"/></g></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><path d="M12 3c-4.4 0-8 1.3-8 3s3.6 3 8 3 8-1.3 8-3-3.6-3-8-3zM4 9v3c0 1.7 3.6 3 8 3s8-1.3 8-3V9c-1.6 1.2-4.6 2-8 2S5.6 10.200 4 9zm0 6v3c0 1.700 3.600 3 8 3s8-1.300 8-3v-3c-1.600 1.200-4.600 2-8 2s-6.400-.8-8-2z"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 3 4 7h3v10H4l4 4 4-4H9V7h3zm8 18 4-4h-3V7h3l-4-4-4 4h3v10h-3z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.200 12.600l5.100 5.100 1.400-1.400-5.100-5.100A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20V11h4v9zm6 0V4h4v16zm6 0v-6h4v6z"/></symbol>
+  <symbol id="i-sigma" viewBox="0 0 24 24"><path d="M5 3h14v3h-2V5H9.500l5 7-5 7H17v-1h2v3H5v-1.500L10.500 12 5 4.500z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2h8l6 6v14H6zm7 1.500V9h5.500zM8 12v2h8v-2zm0 4v2h8v-2z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.500"/><path d="M3.500 21c0-4.500 3.800-7 8.500-7s8.500 2.500 8.500 7z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.500v12h-13V10zm2 0h6V7a3 3 0 0 0-6 0z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3zm2 4v8h14V9z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zm0 2.300 5.500 3.200L12 10.700 6.500 7.500zM5 9.200l6 3.400v6.600l-6-3.400zm8 10V12.600l6-3.400v6.600z"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><path d="M9 1h6v2h-2v1.100a8 8 0 1 1-2 0V3H9zm3 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-1 2h2v4.500l3 1.700-1 1.700-4-2.300z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9.500 16.200 5.300 12l-1.400 1.400 5.600 5.600L20.100 8.400 18.700 7z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4h7c1 0 2 .5 2 1.500C12 4.500 13 4 14 4h7v15h-7c-1 0-2 .5-2 1.500C12 19.500 11 19 10 19H3zm2 2v11h5c.7 0 1.300.1 1.700.3V6.800C11.300 6.100 10.700 6 10 6zm14 0h-5c-.7 0-1.300.1-1.700.8v10.500c.4-.2 1-.3 1.700-.3h5z"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.700V18h8v-3.300A7 7 0 0 0 12 2zM9 20h6v2H9z"/></symbol>
+</svg>
 
-<section id="panorama">
-  <h2>Panorama de los datos</h2>
-  <p id="pan-vacio" class="nota">Carga los registros (tuyos o los incluidos) para ver los indicadores y gráficas calculados a partir de ellos.</p>
-  <div id="pan" hidden>
-    <div class="cards" id="pan-kpis"></div>
-    <div class="grid2">
-      <div class="panel"><h3>Registros por puerto</h3><div id="g-puerto"></div></div>
-      <div class="panel"><h3>Registros por línea naviera</h3><div id="g-naviera"></div></div>
-      <div class="panel"><h3>Estatus aduanal</h3><div id="g-estatus" class="dwrap"></div></div>
-      <div class="panel"><h3>Tipo de carga</h3><div id="g-carga" class="dwrap"></div></div>
-      <div class="panel wide"><h3>Operaciones por mes de atraque</h3><div id="g-mes"></div></div>
-      <div class="panel wide"><h3>Costo promedio de maniobra por tipo de carga (USD)</h3><div id="g-costo"></div></div>
-    </div>
-  </div>
-</section>
-
-<section id="orden">
-  <h2>2. Ordenamiento aleatorio y rendimiento</h2>
-  <button id="btn-orden" class="btn" disabled>Ejecutar ordenamiento aleatorio</button>
-  <pre id="res-orden" class="msg">Carga datos para habilitar el ordenamiento.</pre>
-  <details><summary>¿Cómo se cuentan los datos?</summary>
-    <ul>
-      <li><b>Radix Sort</b> (id): enteros no negativos, base 256. Comparaciones = 0; movimientos = registros colocados en cada pasada.</li>
-      <li><b>Counting Sort</b> (id): solo si el rango de valores es ≤ 10,000,000; si no, se descarta. Comparaciones = 0.</li>
-      <li><b>Bucket Sort</b> (peso): n cubetas según mínimo y máximo; cada cubeta se ordena por inserción. Es lento si casi todos los pesos caen en una sola cubeta.</li>
-      <li><b>Quick Sort</b>, <b>Merge Sort</b>, <b>Heap Sort</b> (fecha): comparaciones entre claves; movimientos = intercambios (Quick, Heap) o escrituras (Merge).</li>
-      <li>No se cuentan: búsqueda de mínimo/máximo, acceso a la clave ni la copia inicial del arreglo.</li>
-    </ul></details>
-  <h3>Primeros 30 registros ordenados</h3><div id="t-ordenados" class="scroll"></div>
-  <h3>Últimos 30 registros ordenados</h3><div id="t-ultimos-ordenados" class="scroll"></div>
-</section>
-
-<section id="busqueda">
-  <h2>3. Búsqueda lineal y binaria</h2>
-  <button id="btn-metodo" class="btn" disabled>Seleccionar método aleatorio</button>
-  <pre id="info-metodo" class="msg">Primero ejecuta un ordenamiento.</pre>
-  <div id="form-busq" hidden>
-    <label>Campo <select id="campo-busq"></select></label>
-    <label>Valor a buscar <input id="valor-busq" type="text" list="sug" autocomplete="off"><datalist id="sug"></datalist></label>
-    <button id="btn-buscar" class="btn">Buscar</button>
-  </div>
-  <pre id="res-busq" class="msg"></pre>
-  <div id="t-hallados" class="scroll"></div>
-  <p class="nota">La búsqueda lineal permite consultar cualquiera de los 10 campos. La búsqueda binaria requiere que los datos estén ordenados previamente por el campo clave seleccionado. Los resultados muestran la fila correspondiente y hasta 100 coincidencias.</p>
-</section>
-
-<section id="stats">
-  <h2>4. Estadísticas y registro de ejecuciones</h2>
-  <h3>Uso de cada método de ordenamiento</h3><p id="alfa" class="msg"></p><div id="grafica" class="grafica" role="img" aria-label="Gráfica de barras: veces que se ejecutó cada algoritmo de ordenamiento"></div><div id="t-stats" class="scroll"></div>
-  <h3>Historial de ordenamientos</h3><div id="t-hist" class="scroll"></div>
-  <button id="exp-orden" class="btn">Exportar historial de ordenamiento (CSV)</button>
-  <h3>Historial de búsquedas</h3><div id="t-busq" class="scroll"></div>
-  <button id="exp-busq" class="btn">Exportar historial de búsqueda (CSV)</button>
-</section>
-
-<section id="fuentes">
-  <h2>5. Fuentes de información y créditos</h2>
-  <ul>
-    <li><a href="https://www.datos.gob.mx/" target="_blank" rel="noopener">datos.gob.mx</a>: portal de datos abiertos del Gobierno de México.</li>
-    <li><a href="https://www.gob.mx/semar" target="_blank" rel="noopener">SEMAR</a>: Secretaría de Marina.</li>
-    <li><a href="https://www.inegi.org.mx/" target="_blank" rel="noopener">INEGI</a>: estadística y geografía nacional.</li>
-  <li><a href="data/registros_puertos_15000.csv" download>registros_puertos_15000</a>: conjunto de 15,000 registros incluido en el proyecto (CSV y Excel) para las pruebas y el panorama.</li>
-  </ul>
-
-  <div class="creditos">
-  <h3>Créditos</h3>
-
-  <div class="creditos-grid">
-    <div class="credito">
-      <strong>Proyecto</strong>
-      <span>Proyecto escolar universitario</span>
-    </div>
-
-    <div class="credito">
-      <strong>Integrantes del equipo</strong>
-      <span>Soto Benítez Diego Fernando</span>
-      <span>Ricardo Gabriel Navarrete García</span>
-    </div>
-
-    <div class="credito">
-      <strong>Institución</strong>
-      <span>Licenciatura en Informática · FCAEI-UAEM</span>
-    </div>
-
-    <div class="credito">
-      <strong>Materia</strong>
-      <span>Métodos de ordenación y búsqueda</span>
-    </div>
-  </div>
+<!-- ========== PANTALLA DE REGISTRO DE USUARIO ========== -->
+<div id="login" class="login">
+  <header class="marca">
+    <svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>
+    <div class="marca-tx"><strong>Métodos de Ordenamiento y Búsqueda</strong><span class="pildora">Proyecto 21: Fiscalización y registro de tráfico y contenedores en puertos marítimos nacionales</span></div>
+  </header>
+  <form id="form-login" class="tarjeta-login" autocomplete="off">
+    <span class="avatar"><svg aria-hidden="true"><use href="#i-user"/></svg></span>
+    <h1>Registro de Usuario</h1>
+    <p>Ingresa tus datos para comenzar a explorar los métodos de ordenamiento y búsqueda.</p>
+    <label class="campo-ico"><svg aria-hidden="true"><use href="#i-user"/></svg><input id="in-nombre" type="text" maxlength="30" placeholder="Nombre de usuario" aria-label="Nombre de usuario"></label>
+    <label class="campo-ico"><svg aria-hidden="true"><use href="#i-lock"/></svg><input id="in-clave" type="password" maxlength="40" placeholder="Clave (opcional)" aria-label="Clave (opcional)"></label>
+    <p id="msg-login" class="msg" role="alert"></p>
+    <button type="submit" id="btn-ingresar" class="btn grande">Ingresar</button>
+    <button type="button" id="btn-sin-clave" class="btn grande sec">Ingresar sin clave</button>
+    <p class="nota">Prototipo académico: la clave no se guarda ni se valida; solo sirve para separar tu Método Alfa del de otros nombres en este navegador.</p>
+  </form>
+  <footer class="pie-login"><span>Soto Benítez Diego Fernando · Ricardo Gabriel Navarrete García</span><span>IA utilizada: Claude (Anthropic)</span></footer>
 </div>
 
-</section>
-</main>
+<!-- ========== APLICACIÓN ========== -->
+<div id="app" hidden>
+  <header class="top">
+    <svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>
+    <div class="marca-tx"><strong>Métodos de Ordenamiento y Búsqueda</strong><span class="pildora">Proyecto 21: Fiscalización y registro de tráfico y contenedores en puertos marítimos nacionales</span></div>
+    <div class="usuario">
+      <button id="btn-usuario" class="btn-usuario" aria-haspopup="true" aria-expanded="false"><svg aria-hidden="true"><use href="#i-user"/></svg><span id="nombre-usuario">USUARIO</span><i aria-hidden="true">▾</i></button>
+      <ul id="menu-usuario" class="menu-usuario" hidden>
+        <li><button data-dlg="perfil">Perfil</button></li>
+        <li><button data-dlg="config">Configuración</button></li>
+        <li><button data-dlg="ayuda">Ayuda</button></li>
+        <li class="sep"><button id="btn-salir">SALIR</button></li>
+      </ul>
+    </div>
+  </header>
+
+  <nav class="lateral" aria-label="Secciones del proyecto">
+    <button class="nav-b" data-vista="intro" aria-current="page"><svg aria-hidden="true"><use href="#i-home"/></svg><span>Introducción del proyecto</span></button>
+    <button class="nav-b" data-vista="carga"><svg aria-hidden="true"><use href="#i-db"/></svg><span>Carga de Datos</span></button>
+    <button class="nav-b" data-vista="orden"><svg aria-hidden="true"><use href="#i-sort"/></svg><span>Ordenación</span></button>
+    <button class="nav-b" data-vista="busq"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Búsqueda</span></button>
+    <button class="nav-b" data-vista="rep"><svg aria-hidden="true"><use href="#i-bars"/></svg><span>Reportes</span></button>
+    <button class="nav-b" data-vista="alfa"><svg aria-hidden="true"><use href="#i-sigma"/></svg><span>Método Alfa</span></button>
+    <button class="nav-b" data-vista="fuentes"><svg aria-hidden="true"><use href="#i-doc"/></svg><span>Fuentes</span></button>
+  </nav>
+
+  <main id="contenido">
+    <div id="activo" class="activo" role="status"></div>
+    <div id="landing" class="landing" hidden>
+      <div id="bienvenida" class="bv-landing" role="status" hidden>
+        <h1>Bienvenido al Proyecto 21: Fiscalización y registro de tráfico y contenedores en puertos marítimos nacionales</h1>
+      </div>
+      <img class="landing-foto" src="assets/marina.jpg" width="1500" height="1000" alt="Tres buques de guerra y un helicóptero navegando en formación en alta mar">
+    </div>
+
+    <!-- 1. INTRODUCCIÓN -->
+    <section id="v-intro" class="vista">
+      <h2 class="titulo"><svg aria-hidden="true"><use href="#i-book"/></svg>Introducción del Proyecto</h2>
+      <div class="intro">
+        <div class="intro-tx">
+          <h3>Bienvenido al proyecto</h3>
+          <p>Este proyecto aplica y compara algoritmos de ordenamiento y búsqueda sobre registros de operaciones portuarias cargados en la memoria RAM de tu navegador. Mide el tiempo, las comparaciones y los movimientos de cada método para que puedas analizar su rendimiento con dos tamaños de datos: 15,000 y 30,000 registros.</p>
+          <div class="caja"><h4><svg aria-hidden="true"><use href="#i-bulb"/></svg>¿Qué encontrarás aquí?</h4>
+            <ul class="checks">
+              <li>Carga manual de dos archivos CSV independientes: el original y el ampliado.</li>
+              <li>Ordenación con seis algoritmos (Radix, Counting, Bucket, Quick, Merge y Heap Sort) elegidos al azar según el campo clave.</li>
+              <li>Búsqueda lineal (cualquiera de los 10 campos) y binaria (solo el campo ordenado).</li>
+              <li>Reportes de benchmarking de ordenamiento y de búsqueda, y análisis comparativo.</li>
+              <li>Método Alfa: el algoritmo más utilizado por usuario y en general.</li>
+              <li>Fuentes: sitios oficiales de consulta y referencias bibliográficas en formato APA.</li>
+            </ul></div>
+        </div>
+        <div class="intro-img">
+          <img class="foto-intro" src="assets/intro.png" width="556" height="378" alt="Buque portacontenedores cargado y atracado junto a grúas pórtico en una terminal portuaria">
+          </svg>
+          <div class="caja"><h4><svg aria-hidden="true"><use href="#i-bars"/></svg>Profundidad de la investigación</h4>
+            <p>Cada algoritmo cuenta sus comparaciones y movimientos con reglas definidas (ver «¿Cómo se cuentan los datos?» en Reportes → Benchmarking de Ordenamiento). Todo lo que se muestra sale de tu archivo y de tus ejecuciones; no se inventan cifras.</p></div>
+        </div>
+      </div>
+      <p class="nota">Proyecto escolar universitario. Los registros de práctica son simulados y no representan operaciones oficiales; la aplicación no está conectada a sistemas de SEMAR ni de las ASIPONA y tu archivo no sale de tu equipo.</p>
+    </section>
+
+    <!-- 2. CARGA DE DATOS -->
+    <section id="v-carga" class="vista" hidden>
+      <h2 class="titulo"><svg aria-hidden="true"><use href="#i-db"/></svg>Carga de Datos</h2>
+      <p class="sub">Selecciona uno de los dos archivos CSV desde tu equipo. Cada conjunto es independiente: los algoritmos trabajan solo con el conjunto activo.</p>
+
+      <div class="carga-unica">
+        <label class="btn grande"><svg aria-hidden="true"><use href="#i-folder"/></svg>Seleccionar archivos CSV<input id="csv-archivos" type="file" accept=".csv,text/csv" multiple hidden></label>
+        <p class="nota">Selecciona el CSV de 15,000 registros, el de 30,000 o ambos a la vez (Ctrl o Mayús + clic). Cada archivo se identifica por su cantidad de registros después de validar su estructura.</p>
+      </div>
+      <pre id="estado-carga" class="msg" role="status">Aún no se ha cargado ningún archivo.</pre>
+
+      <div class="info3">
+        <div class="info ok-c"><svg aria-hidden="true"><use href="#i-check"/></svg><div><span>Archivo cargado</span><b id="k-archivo">—</b><small id="k-tam">Sin datos</small></div></div>
+        <div class="info"><svg aria-hidden="true"><use href="#i-db"/></svg><div><span>Registros cargados</span><b id="k-reg">0</b><small id="k-estado">Sin datos</small></div></div>
+        <div class="info"><svg aria-hidden="true"><use href="#i-folder"/></svg><div><span>Origen de los datos</span><b>Archivo local</b><small id="k-listo">Selecciona un CSV para empezar.</small></div></div>
+      </div>
+
+      <h3>Estructura esperada (10 columnas)</h3>
+      <div class="scroll cortos"><table>
+        <thead><tr><th>Campo</th><th>Origen</th><th>Tipo</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td>id_contenedor_teu</td><td>Archivo</td><td>Entero ≥ 0</td><td>Identificador del contenedor (campo clave 1)</td></tr>
+          <tr><td>peso_bruto_kg</td><td>Archivo</td><td>Entero ≥ 0</td><td>Peso bruto en kilogramos (campo clave 2)</td></tr>
+          <tr><td>fecha_atracadero</td><td>Archivo</td><td>AAAAMMDD</td><td>Fecha de atraque (campo clave 3)</td></tr>
+          <tr><td>puerto_operacion</td><td>Archivo</td><td>Texto</td><td>Puerto donde se realizó la operación</td></tr>
+          <tr><td>linea_naviera</td><td>Archivo</td><td>Texto</td><td>Línea naviera del contenedor</td></tr>
+          <tr><td>estado</td><td>Archivo</td><td>Texto</td><td>Entidad federativa del puerto</td></tr>
+          <tr><td>municipio</td><td>Archivo</td><td>Texto</td><td>Municipio del puerto</td></tr>
+          <tr><td>tipo_carga</td><td>Archivo</td><td>Texto</td><td>Clasificación de la carga</td></tr>
+          <tr><td>estatus_aduanal</td><td>Archivo</td><td>Texto</td><td>Resultado del trámite aduanal</td></tr>
+          <tr><td>costo_maniobra_usd</td><td>Archivo</td><td>Decimal</td><td>Costo de maniobra en dólares</td></tr>
+        </tbody></table></div>
+
+      <div class="ctl-n" data-ctl></div>
+      <div class="dos">
+        <div><h3>Primeros registros</h3><div id="t-primeros" class="scroll tabla-alta"></div></div>
+        <div><h3>Últimos registros</h3><div id="t-ultimos" class="scroll tabla-alta"></div></div>
+      </div>
+    </section>
+
+    <!-- 3. ORDENACIÓN -->
+    <section id="v-orden" class="vista" hidden>
+      <h2 class="titulo"><svg aria-hidden="true"><use href="#i-sort"/></svg>Ordenación</h2>
+      <p class="sub">Ejecuta el ordenamiento sobre los datos del conjunto activo y observa el proceso.</p>
+      <div class="ctrl">
+        <button id="btn-orden" class="btn grande" disabled><svg aria-hidden="true"><use href="#i-play"/></svg>Ejecutar ordenación</button>
+        <div class="info"><svg aria-hidden="true"><use href="#i-dice"/></svg><div><span>Método seleccionado aleatoriamente</span><b id="k-metodo">—</b><small id="k-campo">Campo clave: —</small></div></div>
+        <div class="ctl-n" data-ctl></div>
+      </div>
+      <pre id="res-orden" class="msg" role="status">Primero carga un CSV en «Carga de Datos».</pre>
+
+      <div class="tres">
+        <div class="panel"><h3 id="k-estado-orig" class="est-bad">Datos originales: —</h3><p class="nota">Primeros 10 valores del campo clave, en el orden de carga:</p><div id="k-muestra" class="chips"></div></div>
+        <div class="panel"><h3>Proceso de ordenamiento</h3>
+          <ol id="pasos" class="pasos" aria-label="Etapas del proceso"><li>Preparar datos</li><li>Ordenar</li><li>Verificar orden</li></ol>
+          <div class="prog"><div class="prog-b"><i id="viz-prog"></i></div><span id="viz-txt">En espera</span></div>
+          <p id="p-ver" class="verif"></p>
+          <p class="nota">Animación ilustrativa del avance. Los tiempos, comparaciones y movimientos reales están en el cuadro de resultado y en «Última ejecución».</p></div>
+        <div class="panel"><h3><svg class="ico-s" aria-hidden="true"><use href="#i-timer"/></svg>Última ejecución</h3>
+          <dl class="bench"><dt>Tiempo de ejecución</dt><dd id="b-tiempo">—</dd><dt>Comparaciones</dt><dd id="b-cmp">—</dd><dt>Intercambios / movimientos</dt><dd id="b-mov">—</dd></dl>
+          <p id="nota-cmp" class="nota"></p></div>
+      </div>
+
+      <h3>Primeros registros ordenados</h3><div id="t-ordenados" class="scroll tabla-alta"></div>
+      <h3>Últimos registros ordenados</h3><div id="t-ultimos-ordenados" class="scroll tabla-alta"></div>
+    </section>
+
+    <!-- 4. BÚSQUEDA -->
+    <section id="v-busq" class="vista" hidden>
+      <h2 class="titulo"><svg aria-hidden="true"><use href="#i-search"/></svg>Búsqueda</h2>
+      <p class="sub">Ejecuta una búsqueda aleatoria sobre el arreglo ya ordenado y observa el resultado.</p>
+      <div class="ctrl">
+        <button id="btn-metodo" class="btn grande" disabled><svg aria-hidden="true"><use href="#i-play"/></svg>Ejecutar búsqueda</button>
+        <div class="info"><svg aria-hidden="true"><use href="#i-dice"/></svg><div><span>Método seleccionado aleatoriamente</span><b id="k-metodo-busq">—</b></div></div>
+      </div>
+      <pre id="info-metodo" class="msg">Primero ejecuta un ordenamiento.</pre>
+      <div id="form-busq" class="form-busq" hidden>
+        <label>Campo a buscar <select id="campo-busq"></select></label>
+        <label>Valor a buscar <input id="valor-busq" type="text" autocomplete="off"></label>
+        <button id="btn-buscar" class="btn">Buscar</button>
+      </div>
+      <div id="opciones-busq" class="opciones" hidden>
+        <h4 id="opc-titulo"></h4>
+        <div id="opc-lista" class="opc-lista" role="list"></div>
+        <p id="opc-nota" class="nota"></p>
+      </div>
+      <pre id="res-busq" class="msg" role="status"></pre>
+
+      <div class="tres">
+        <div class="panel" id="p-resultado"><h3 id="r-estado">Resultado</h3><div id="r-detalle" class="detalle">Aún no hay una búsqueda.</div></div>
+        <div class="panel"><h3>Proceso de búsqueda</h3><div id="pills" class="pills"></div><div class="prog"><div class="prog-b"><i id="bus-prog"></i></div><span id="bus-txt">En espera</span></div></div>
+        <div class="panel"><h3><svg class="ico-s" aria-hidden="true"><use href="#i-timer"/></svg>Última ejecución</h3>
+          <dl class="bench"><dt>Tiempo de ejecución</dt><dd id="bb-tiempo">—</dd><dt>Comparaciones</dt><dd id="bb-cmp">—</dd><dt>Coincidencias</dt><dd id="bb-hall">—</dd></dl></div>
+      </div>
+      <h3>Coincidencias (registros del arreglo ordenado)</h3>
+      <div id="t-hallados" class="scroll tabla-alta"></div>
+      <p class="nota">La búsqueda lineal permite consultar cualquiera de los 10 campos. La búsqueda binaria requiere que los datos estén ordenados previamente por el campo clave seleccionado. Los resultados muestran la fila correspondiente y hasta 100 coincidencias; la columna del campo buscado aparece resaltada.</p>
+    </section>
+
+    <!-- 5. REPORTES -->
+    <section id="v-rep" class="vista" hidden>
+      <h2 class="titulo"><svg aria-hidden="true"><use href="#i-bars"/></svg>Reportes</h2>
+      <p class="sub">Consulta el benchmarking de ordenamiento y de búsqueda, y el análisis comparativo del conjunto activo.</p>
+      <div class="tabs" role="tablist">
+        <button class="tab" data-rep="orden" role="tab" aria-selected="true">Benchmarking de Ordenamiento</button>
+        <button class="tab" data-rep="busq" role="tab" aria-selected="false">Benchmarking de Búsqueda</button>
+        <button class="tab" data-rep="comp" role="tab" aria-selected="false">Análisis Comparativo</button>
+      </div>
+      <div id="rep-orden" class="rep">
+        <div id="bench-rep-orden" class="bench-wrap"></div>
+        <h3>Historial de ordenamientos (sesión actual, conjunto activo)</h3><div id="t-hist" class="scroll tabla-alta"></div><p id="nota-hist-orden" class="nota"></p>
+        <details><summary>¿Cómo se cuentan los datos?</summary>
+          <ul>
+            <li><b>Radix Sort</b> (id): enteros no negativos, base 256. Comparaciones = 0; movimientos = registros colocados en cada pasada.</li>
+            <li><b>Counting Sort</b> (id): solo si el rango de valores es ≤ 10,000,000; si no, se descarta. Comparaciones = 0.</li>
+            <li><b>Bucket Sort</b> (peso): n cubetas según mínimo y máximo; cada cubeta se ordena por inserción. Es lento si casi todos los pesos caen en una sola cubeta.</li>
+            <li><b>Quick Sort</b>, <b>Merge Sort</b>, <b>Heap Sort</b> (fecha): comparaciones entre claves; movimientos = intercambios (Quick, Heap) o escrituras (Merge).</li>
+            <li>No se cuentan: búsqueda de mínimo/máximo, acceso a la clave ni la copia inicial del arreglo.</li>
+          </ul></details>
+      </div>
+      <div id="rep-busq" class="rep" hidden>
+        <div id="bench-rep-busq" class="bench-wrap"></div>
+        <h3>Historial de búsquedas (sesión actual, conjunto activo)</h3><div id="t-busq" class="scroll tabla-alta"></div><p id="nota-hist-busq" class="nota"></p>
+      </div>
+      <div id="rep-comp" class="rep" hidden>
+        <h3>Análisis comparativo por los 3 campos clave</h3>
+        <div id="t-comp" class="scroll"></div><p id="nota-comp" class="nota"></p>
+        <h3>Comparación gráfica por campo clave y método (tiempo promedio)</h3>
+        <div id="g-comp" class="grafica"></div>
+      </div>
+    </section>
+
+    <!-- 6. MÉTODO ALFA -->
+    <section id="v-alfa" class="vista" hidden>
+      <h2 class="titulo"><svg aria-hidden="true"><use href="#i-sigma"/></svg>Método Alfa</h2>
+      <p class="sub">Algoritmo de ordenamiento más utilizado por el usuario registrado y en general, para el conjunto activo. Mide frecuencia de uso, no velocidad.</p>
+      <div class="ctrl">
+        <div class="info"><svg aria-hidden="true"><use href="#i-user"/></svg><div><span>Alfa Usuario</span><b id="alfa-u">—</b></div></div>
+        <div class="info"><svg aria-hidden="true"><use href="#i-sigma"/></svg><div><span>Alfa General</span><b id="alfa-g">—</b></div></div>
+        <button id="btn-reset-alfa" class="btn grande sec">Reiniciar Alfa del Usuario<small>No afecta el Alfa General</small></button>
+      </div>
+      <p id="alfa-ambito" class="nota"></p>
+      <div class="dos">
+        <div class="panel"><h3>Método Alfa — Usuario registrado</h3><div id="g-alfa-u" class="alfa-g"></div></div>
+        <div class="panel"><h3>Método Alfa — General</h3><div id="g-alfa-g" class="alfa-g"></div></div>
+      </div>
+      <h3>Detalle comparativo del Método Alfa</h3><div id="t-alfa" class="scroll"></div>
+
+      <h3>Registro de accesos</h3>
+      <p class="nota">Cada ingreso crea una sesión con su propio identificador. El nombre de usuario es el que se escribe al ingresar: el proyecto no tiene autenticación, así que no verifica identidades. El registro se guarda en este navegador (localStorage) y se conservan las últimas 300 sesiones.</p>
+      <div id="acc-cards" class="info3"></div>
+      <h4 class="mini-t">Sesiones registradas (más recientes primero)</h4><div id="t-sesiones" class="scroll tabla-alta"></div>
+      <h4 class="mini-t">Accesos por usuario</h4><div id="t-usuarios" class="scroll tabla-alta"></div>
+    </section>
+
+    <!-- 7. FUENTES -->
+    <section id="v-fuentes" class="vista" hidden>
+      <h2 class="titulo"><svg aria-hidden="true"><use href="#i-book"/></svg>Fuentes</h2>
+      <p class="sub">Sitios oficiales de consulta y recursos utilizados en la elaboración del proyecto.</p>
+      <div class="panel">
+        <h3>Sitios oficiales de consulta</h3>
+        <p class="nota">Referencias en formato APA (7.ª edición), en orden alfabético. «s. f.» significa «sin fecha».</p>
+        <ul class="apa">
+          <li>Cormen, T. H., Leiserson, C. E., Rivest, R. L., &amp; Stein, C. (2022). <i>Introduction to algorithms</i> (4th ed.). MIT Press.</li>
+          <li>Gobierno de México. (s. f.). <i>Portal de Datos Abiertos del Gobierno de México</i> [Página de inicio]. <a href="https://datos.gob.mx/" target="_blank" rel="noopener noreferrer">https://datos.gob.mx/</a></li>
+          <li>Instituto Nacional de Estadística y Geografía. (s. f.). <i>Instituto Nacional de Estadística y Geografía (INEGI)</i> [Página de inicio]. <a href="https://www.inegi.org.mx/" target="_blank" rel="noopener noreferrer">https://www.inegi.org.mx/</a></li>
+          <li>Knuth, D. E. (1998). <i>The art of computer programming: Vol. 3. Sorting and searching</i> (2nd ed.). Addison-Wesley.</li>
+          <li>Secretaría de Marina. (s. f.). <i>Secretaría de Marina</i> [Página de inicio]. gob.mx. <a href="https://www.gob.mx/semar" target="_blank" rel="noopener noreferrer">https://www.gob.mx/semar</a></li>
+          <li>Sedgewick, R., &amp; Wayne, K. (2011). <i>Algorithms</i> (4th ed.). Addison-Wesley Professional.</li>
+        </ul>
+      </div>
+      <h3>Recursos y herramientas utilizados</h3>
+      <div class="scroll cortos"><table>
+        <thead><tr><th>Categoría</th><th>Recurso / herramienta</th><th>Aplicación en el proyecto</th></tr></thead>
+        <tbody>
+          <tr><td>Diseño UI / UX</td><td>Prototipo de interfaz (Avance 2)</td><td>Maquetación centrada en el usuario</td></tr>
+          <tr><td>Desarrollo</td><td>HTML5, CSS3 y JavaScript</td><td>Implementación de algoritmos y vistas</td></tr>
+          <tr><td>Inteligencia Artificial</td><td>Claude (Anthropic)</td><td>Apoyo en diseño visual, estructura y código</td></tr>
+          <tr><td>Fuente de datos</td><td>Archivos CSV seleccionados por el usuario (15,000 y 30,000 registros simulados)</td><td>Conjuntos de prueba y benchmarking</td></tr>
+        </tbody></table></div>
+            <div class="creditos">
+        <h3>Créditos</h3>
+        <div class="creditos-grid">
+          <div class="credito"><strong>Proyecto</strong><span>Proyecto escolar universitario</span></div>
+          <div class="credito"><strong>Integrantes del equipo</strong><span>Soto Benítez Diego Fernando</span><span>Ricardo Gabriel Navarrete García</span></div>
+          <div class="credito"><strong>Institución</strong><span>Licenciatura en Informática · FCAEI-UAEM</span></div>
+          <div class="credito"><strong>Materia</strong><span>Métodos de ordenación y búsqueda</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg"><h3 id="dlg-t"></h3><div id="dlg-c"></div><button id="dlg-x" class="btn">Cerrar</button></dialog>
+
 <script src="js/config.js"></script>
-<script src="js/data.js"></script>
 <script src="js/csv.js"></script>
 <script src="js/sorts.js"></script>
 <script src="js/search.js"></script>
 <script src="js/log.js"></script>
+<script src="js/bench.js"></script>
 <script src="js/ui.js"></script>
-<script src="js/dash.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

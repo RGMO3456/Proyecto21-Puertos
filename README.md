@@ -1,42 +1,40 @@
-# Proyecto 21: Fiscalización y registro de tráfico y contenedores en puertos marítimos nacionales
+# Proyecto 21 · Prototipo con dos conjuntos de datos independientes (v6, con correcciones y mejoras)
 
-Aplicación web estática (HTML, CSS y JavaScript puro; sin frameworks, dependencias ni servidor). Compara algoritmos de ordenamiento y búsqueda sobre registros en la memoria RAM del navegador. Incluye los 15,000 registros de práctica (100 originales del Excel del autor + 14,900 sintéticos; ver `data/reporte_validacion.md`) (`data/` y botón «Cargar los 15,000 registros incluidos»). Cualquier CSV propio se procesa en tu equipo y no se envía a ningún servidor.
+Aplicación web estática (HTML, CSS y JavaScript sin dependencias). Abre `index.html` con doble clic.
+
+## Cómo usarla
+1. Escribe un nombre y pulsa «Ingresar sin clave» (o «Ingresar» con clave; el prototipo no guarda ni valida la clave).
+2. **Carga de Datos**: un solo botón, «Seleccionar archivos CSV», acepta el CSV de 15,000 registros, el de 30,000 o ambos a la vez; cada archivo se identifica por su cantidad de registros tras validarlo. Los archivos de `data/` son los de prueba, pero puedes elegir cualquier archivo de tu equipo con la estructura correcta.
+3. **Ordenación** → «Ejecutar ordenación»; **Búsqueda** → «Ejecutar búsqueda» y «Buscar»; **Reportes**; **Método Alfa**.
+4. Cada conjunto tiene sus propios registros, arreglo ordenado, historial, reportes y Método Alfa. Para cambiar de conjunto, vuelve a seleccionar su archivo con «Seleccionar archivos CSV» (es el único control de carga); todo se muestra solo con los datos del conjunto activo.
+
+## Validación al cargar
+Extensión .csv; las 10 columnas; enteros, fecha AAAAMMDD válida, decimal y textos no vacíos; y la cantidad de registros del conjunto (15,000 u original / 30,000 ampliado). Si falla algo se muestra el motivo y no se procesa. Los archivos del equipo nunca se modifican.
 
 ## Estructura
 ```
 index.html  styles.css  app.js  README.md
-data/  registros_puertos_15000.csv  registros_puertos_15000.xlsx  reporte_validacion.md
-js/  config.js  data.js  csv.js  sorts.js  search.js  log.js  ui.js  dash.js
+assets/ intro.png marina.jpg
+data/  registros_puertos_15000.csv  datos_completos_30000.csv
+js/    config.js csv.js sorts.js search.js   (sin cambios respecto a la v5)
+       log.js bench.js ui.js                 (historial por conjunto, benchmarks persistentes, tablas)
 ```
-Scripts clásicos (no módulos ES), cargados en este orden desde `index.html`: config, data, csv, sorts, search, log, ui, dash, app. `dash.js` dibuja el panorama (indicadores y gráficas), los conteos animados y los efectos al desplazar; `data.js` contiene el CSV incluido para que funcione con doble clic.
+Orden de scripts: config, csv, sorts, search, log, bench, ui, app.
 
-## Abrir y usar
-1. Descomprime el ZIP y abre `index.html` con doble clic.
-2. «Cargar los 15,000 registros incluidos» (un clic) o «Seleccionar archivo CSV» (15,000 registros o más). Se muestran los primeros 30 y los últimos 30, en el orden de carga.
-3. «Agregar segundo lote (CSV)» (activo tras una carga válida) suma los 15,000 nuevos. Se omiten filas idénticas en los 10 campos a las ya cargadas y se informa cuántas se agregaron y cuántas se omitieron. Al agregar, el ordenamiento anterior se invalida y hay que ordenar de nuevo.
-4. «Ejecutar ordenamiento aleatorio». Cada pulsación elige campo clave y algoritmo compatible; si hay otra combinación válida, no repite la anterior de inmediato. Trabaja sobre una copia.
-5. «Seleccionar método aleatorio» y «Buscar». La binaria solo se ejecuta sobre el campo ordenado, tras verificar el orden.
-6. Sección 4: gráfica, Método Alfa (algoritmo más usado, no el más rápido), historiales y exportación a CSV.
+## Notas
+- Método Alfa = algoritmo más usado (frecuencia, no velocidad). Alfa Usuario y General se guardan en `localStorage` del navegador por conjunto.
+- La animación de «Proceso de ordenamiento» es ilustrativa (12 registros); las mediciones son del algoritmo completo sobre todo el conjunto.
 
-## Encabezados esperados del CSV
-`id_contenedor_teu, peso_bruto_kg, fecha_atracadero, puerto_operacion, linea_naviera, estado, municipio, tipo_carga, estatus_aduanal, costo_maniobra_usd`
-Cualquier orden de columnas; separador coma o punto y coma. Enteros no negativos (hasta 9,007,199,254,740,991); fecha AAAAMMDD válida; costo decimal con punto; textos no vacíos. Si hay errores no se carga nada y se muestran los primeros 20.
+## Identidad visual y pantalla de inicio (última revisión)
+- El encabezado (también el de la pantalla de registro) y el menú lateral tienen fondo en tonos navales (azul marino profundo, azul océano y azul acero); el logotipo es un símbolo de oleaje del mismo tamaño que el anterior. Solo cambian esos fondos y el símbolo.
+- Pantalla de inicio (sin apartado seleccionado): foto `assets/marina.jpg`; en el primer ingreso del usuario, además, el texto «Bienvenido al Proyecto 21: …». En esa pantalla no se muestra el cuadro «Conjunto activo».
 
-## Novedades v4
-Portada animada, panorama de datos (KPIs, barras por puerto y naviera, donas de estatus y carga, línea mensual, costo promedio), conteos animados, aparición al desplazar, barra de progreso, sugerencias de valores en la búsqueda de texto, créditos completados y datos incluidos. Respeta «reducir movimiento» del sistema.
-
-## Mediciones
-`performance.now()` mide tiempo transcurrido de alta resolución, no solo CPU; los nanosegundos son ms × 1,000,000 y no implican precisión real de 1 ns.
-- Carga: leer + validar + convertir (+ combinar en el segundo lote); no incluye dibujar tablas.
-- Ordenamiento: solo el algoritmo (la copia previa y el dibujo quedan fuera). Búsqueda: solo la búsqueda (la verificación de orden queda fuera).
-- Comparaciones = comparaciones entre claves (Radix y Counting: 0). Movimientos = intercambios (Quick, Heap) o escrituras de registros (Radix, Counting, Merge, Bucket).
-
-## Limitaciones conocidas
-- Counting Sort se descarta si el rango de ids supera 10,000,000. Bucket Sort es lento si casi todos los pesos caen en una cubeta.
-- Duplicado = los 10 campos iguales; solo se compara contra lo ya cargado, no dentro del mismo lote.
-- La búsqueda de texto ignora mayúsculas/minúsculas; la binaria solo opera sobre los 3 campos numéricos clave.
-- Las tablas muestran como máximo 30 + 30 registros y 100 coincidencias.
-- Con archivos muy grandes el navegador puede tardar unos segundos en leer el CSV.
-
-## Publicar en GitHub Pages
-1. Repositorio público nuevo. 2. Sube `index.html`, `styles.css`, `app.js`, `README.md` y la carpeta `js/` (sin CSV privados, contraseñas ni claves). 3. **Settings → Pages → Deploy from a branch**, rama `main`, carpeta `/ (root)`. 4. URL: `https://TU-USUARIO.github.io/NOMBRE-REPO/`.
+## Novedades de esta revisión
+- **Bienvenida:** texto «Bienvenido al Proyecto 21: …» integrado en el área de contenido, solo en el primer ingreso de cada usuario (se recuerda en el registro de accesos del navegador). Permanece hasta que se elige un apartado del menú y no redirige a ninguna sección; en ingresos posteriores no se impone una sección predeterminada.
+- **Carga de datos:** un solo botón, «Seleccionar archivos CSV», para los CSV de 15,000 y 30,000 registros; se conserva el cuadro de confirmación de carga.
+- **Ordenación:** botón, método, cantidad a visualizar, cuadro de resultado, y en una fila «Datos originales», «Proceso de ordenamiento» (animación de carga ilustrativa) y «Última ejecución»; más los registros ordenados.
+- **Búsqueda:** sin benchmarking; conserva método, campo, valor, resultado, los tres paneles, la tabla de coincidencias y las opciones del campo.
+- **Reportes:** benchmarking de ordenamiento (con la explicación del conteo) y de búsqueda, local y general, con exportación TXT/CSV, más el análisis comparativo.
+- **Fuentes:** «Sitios oficiales de consulta» en formato APA 7 con las referencias anteriores y las actuales.
+- **Comparaciones = 0:** Counting Sort y Radix Sort no comparan claves; el cero es el valor real y se explica en Reportes.
+- Antes (revisión previa): cantidad de registros (límite estable de 1,000 filas), búsqueda lineal con valores disponibles, configuración de apariencia, registro de accesos y benchmark local/general guardado en `localStorage`.
