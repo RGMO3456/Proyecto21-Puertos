@@ -121,10 +121,26 @@
   }
   document.querySelectorAll('.nav-b').forEach(b => b.addEventListener('click', () => mostrar(b.dataset.vista)));
 
+  // Usuarios invitados: usuario1, usuario2, … (contador guardado en el navegador; se omiten nombres ya registrados)
+  function siguienteInvitado() {
+    const us = alm.get(KUS, {}); let n = alm.get('p21.invitados', 0), nombre;
+    do { n++; nombre = 'usuario' + n; } while (us[nombre.toLowerCase()]);
+    alm.set('p21.invitados', n); return nombre;
+  }
+  function marcarCampos(faltan) {
+    ['in-nombre', 'in-clave'].forEach(i => { const f = $(i), mal = faltan.includes(i); f.setAttribute('aria-invalid', String(mal)); f.closest('.campo-ico').classList.toggle('invalido', mal); });
+  }
+  ['in-nombre', 'in-clave'].forEach(i => $(i).addEventListener('input', () => marcarCampos([])));
   function entrar(conClave) {
-    const n = $('in-nombre').value.trim();
-    if (!n) return P.msg('msg-login', 'Escribe un nombre de usuario para continuar.', 'err');
-    if (conClave && !$('in-clave').value) return P.msg('msg-login', 'Escribe una clave o usa «Ingresar sin clave».', 'err');
+    let n;
+    if (conClave) {     // «Ingresar»: el nombre de usuario y la clave son obligatorios
+      n = $('in-nombre').value.trim(); const clave = $('in-clave').value.trim();
+      const faltan = [!n && 'in-nombre', !clave && 'in-clave'].filter(Boolean); marcarCampos(faltan);
+      if (faltan.length) {
+        P.msg('msg-login', faltan.length === 2 ? 'Para ingresar escribe tu nombre de usuario y tu clave.' : (faltan[0] === 'in-nombre' ? 'Escribe tu nombre de usuario.' : 'Escribe tu clave.'), 'err');
+        $(faltan[0]).focus(); return;
+      }
+    } else { n = siguienteInvitado(); marcarCampos([]); }   // «Ingresar sin clave»: usuario invitado numerado
     S.usuario = n; S.conClave = conClave; $('in-clave').value = ''; P.msg('msg-login', '');
     const acc = registrarAcceso(n, conClave); S.sesion = acc.id;      // un solo registro por ingreso
     $('login').hidden = true; $('app').hidden = false; $('nombre-usuario').textContent = n;
@@ -133,7 +149,7 @@
   $('form-login').addEventListener('submit', e => { e.preventDefault(); entrar(true); });
   $('btn-sin-clave').addEventListener('click', () => entrar(false));
   $('btn-salir').addEventListener('click', () => {
-    S.usuario = null; S.sesion = null; S.activo = null; S.slots = { original: null, ampliado: null }; S.conClave = false;
+    S.usuario = null; S.sesion = null; S.activo = null; S.slots = { original: null, ampliado: null }; S.conClave = false; S.metodoVacio = false; marcarCampos([]);
     $('menu-usuario').hidden = true; $('btn-usuario').setAttribute('aria-expanded', 'false'); $('landing').hidden = true;
     $('app').hidden = true; $('login').hidden = false; $('in-nombre').value = ''; $('in-nombre').focus(); renderTodo();
   });
@@ -245,14 +261,16 @@
   });
 
   /* ---------- búsqueda ---------- */
+  const base = s => s.orden || s.registros;   // arreglo sobre el que se busca: el ordenado si ya se ordenó; si no, el CSV en su orden de carga
+  const tituloCoincidencias = s => { $('tit-hallados').textContent = s && !s.orden ? 'Coincidencias (registros del CSV en el orden de carga)' : 'Coincidencias (registros del arreglo ordenado)'; };
   function valoresCampo(s, campo) {   // valores distintos del campo y cuántos registros tiene cada uno (a partir del arreglo ordenado)
     if (s.vals[campo]) return s.vals[campo];
-    const m = new Map(); for (const r of s.orden) m.set(r[campo], (m.get(r[campo]) || 0) + 1);
+    const m = new Map(); for (const r of base(s)) m.set(r[campo], (m.get(r[campo]) || 0) + 1);
     return (s.vals[campo] = [...m].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'es')));
   }
   function pintarOpciones() {
     const s = A(), box = $('opciones-busq');
-    if (!s || !s.orden || s.metodo !== 'Búsqueda Lineal') { box.hidden = true; return; }   // la búsqueda binaria no usa este panel
+    if (!s || s.metodo !== 'Búsqueda Lineal') { box.hidden = true; return; }   // la búsqueda binaria no usa este panel
     box.hidden = false; const campo = $('campo-busq').value, lista = $('opc-lista'); lista.replaceChildren();
     if (!TEXTO.includes(campo)) {
       $('opc-titulo').textContent = `Campo «${campo}»: ${P.tipoDato(campo)}`;
@@ -279,24 +297,30 @@
     const s = A(); if (!s) return; s.campoBusq = e.target.value; s.valorTxt = ''; $('valor-busq').value = ''; pintarOpciones();
   });
   $('btn-metodo').addEventListener('click', () => {
-    const s = A(); if (!s || !s.orden) return;
-    s.metodo = ['Búsqueda Lineal', 'Búsqueda Binaria'][rnd(2)]; s.busq = null; s.valorTxt = '';
+    const s = A();
+    if (!s) { S.metodoVacio = true; renderBusq(); return; }          // sin CSV: se indica la búsqueda lineal y se pide cargar datos
+    const ordenado = !!s.orden;
+    s.metodo = ordenado ? ['Búsqueda Lineal', 'Búsqueda Binaria'][rnd(2)] : 'Búsqueda Lineal';   // la binaria nunca sale si el CSV no está ordenado
+    s.busq = null; s.valorTxt = '';
     if (s.metodo === 'Búsqueda Binaria') {
       s.campoBusq = s.campo; s.bloqBin = !P.estaOrdenado(s.orden, s.campo);
       s.infoMetodo = s.bloqBin ? ['La estructura no está ordenada por el campo requerido: no se ejecutará la búsqueda binaria.', 'err']
         : [`Método seleccionado: ${s.metodo}. Solo puede buscar por el campo con el que se ordenaron los datos (${s.campo}, ya verificado como ordenado) y necesita que el arreglo siga ordenado. Escribe el valor exacto a buscar.`, 'ok'];
-    } else { s.bloqBin = false; s.campoBusq = s.campoBusq || P.CAMPOS[0].n; s.infoMetodo = [`Método seleccionado: ${s.metodo}. Elige cualquiera de los 10 campos.`, 'ok']; }
+    } else {
+      s.bloqBin = false; s.campoBusq = s.campoBusq || P.CAMPOS[0].n;
+      s.infoMetodo = [`Método seleccionado: ${s.metodo}. Elige cualquiera de los 10 campos.` + (ordenado ? '' : ' El CSV aún no está ordenado: se recorre en el orden de carga y la búsqueda binaria no estará disponible hasta ordenarlo.'), 'ok'];
+    }
     renderBusq();
   });
   $('btn-buscar').addEventListener('click', () => {
-    const s = A(); if (!s || !s.orden || !s.metodo) return;
-    const campo = $('campo-busq').value, bin = s.metodo === 'Búsqueda Binaria', txt = $('valor-busq').value; s.valorTxt = txt;
-    if (bin && (campo !== s.campo || !P.estaOrdenado(s.orden, campo))) return P.msg('res-busq', 'Búsqueda binaria bloqueada: los datos no están ordenados por ese campo.', 'err');
+    const s = A(); if (!s || !s.metodo) return;
+    const arr = base(s), campo = $('campo-busq').value, bin = s.metodo === 'Búsqueda Binaria', txt = $('valor-busq').value; s.valorTxt = txt;
+    if (bin && (campo !== s.campo || !P.estaOrdenado(arr, campo))) return P.msg('res-busq', 'Búsqueda binaria bloqueada: los datos no están ordenados por ese campo.', 'err');
     const v = P.parseValor(campo, txt);
     if (v === null) return P.msg('res-busq', 'Escribe un valor válido (en campos numéricos, solo dígitos y punto decimal).', 'err');
-    const r = (bin ? P.buscarBinaria : P.buscarLineal)(s.orden, campo, v);       // siempre sobre el arreglo ordenado
-    s.busq = { campo, metodo: s.metodo, txt, r, total: s.orden.length };
-    registrarEj(s, 'busq', { campo, metodo: s.metodo, valor: txt.trim(), ns: r.ns, cmp: r.cmp, hallados: r.pos.length, total: s.orden.length });
+    const r = (bin ? P.buscarBinaria : P.buscarLineal)(arr, campo, v);       // sobre el arreglo ordenado; si aún no se ordenó, sobre el CSV cargado (solo lineal)
+    s.busq = { campo, metodo: s.metodo, txt, r, total: arr.length, arr };
+    registrarEj(s, 'busq', { campo, metodo: s.metodo, valor: txt.trim(), ns: r.ns, cmp: r.cmp, hallados: r.pos.length, total: arr.length });
     pintarBusq(s, true); renderReportes();
   });
   function pintarProgBusq(pct, txt, animar) {
@@ -307,11 +331,11 @@
   function pintarBusq(s, animar) {
     const b = s && s.busq;
     if (!b) {
-      P.msg('res-busq', ''); $('r-estado').textContent = 'Resultado'; $('r-estado').className = ''; $('r-detalle').textContent = 'Aún no hay una búsqueda.';
+      tituloCoincidencias(s); P.msg('res-busq', ''); $('r-estado').textContent = 'Resultado'; $('r-estado').className = ''; $('r-detalle').textContent = 'Aún no hay una búsqueda.';
       $('pills').replaceChildren(); pintarProgBusq(0, 'En espera', false);
       ['bb-tiempo', 'bb-cmp', 'bb-hall'].forEach(i => { $(i).textContent = '—'; }); $('t-hallados').replaceChildren(); return;
     }
-    const { r, campo, metodo } = b, n = s.orden.length, pos = r.pos, hay = pos.length > 0;
+    const { r, campo, metodo, arr } = b, n = arr.length, pos = r.pos, hay = pos.length > 0; tituloCoincidencias(s);
     let txtMsg = `Se realizó la búsqueda en ${P.fmt(n)} registros por el campo ${campo} usando el método ${metodo} en ${P.fmt(r.ns)} nanosegundos. Comparaciones: ${P.fmt(r.cmp)}. Coincidencias: ${P.fmt(pos.length)}`;
     if (!hay && TEXTO.includes(campo) && b.txt.trim()) {   // ayuda: valores disponibles que contienen lo escrito
       const t = b.txt.trim().toLowerCase(), sim = valoresCampo(s, campo).map(x => x[0]).filter(v => String(v).toLowerCase().includes(t)).slice(0, 5);
@@ -321,7 +345,7 @@
     $('r-estado').textContent = hay ? 'Registro encontrado' : 'Registro no encontrado'; $('r-estado').className = hay ? 'est-ok' : 'est-bad';
     const d = $('r-detalle'); d.replaceChildren();
     if (hay) {
-      const reg = s.orden[pos[0]], p0 = el('div'); p0.append(el('b', null, 'Posición (fila): '), document.createTextNode(`${P.fmt(pos[0] + 1)} de ${P.fmt(n)}`)); d.appendChild(p0);
+      const reg = arr[pos[0]], p0 = el('div'); p0.append(el('b', null, 'Posición (fila): '), document.createTextNode(`${P.fmt(pos[0] + 1)} de ${P.fmt(n)}`)); d.appendChild(p0);
       [campo, ...['id_contenedor_teu', 'puerto_operacion', 'linea_naviera'].filter(c => c !== campo)].forEach((k, i) => {
         const p = el('div'); p.append(el('b', null, k + (i === 0 ? ' (campo buscado): ' : ': ')), el('span', i === 0 ? 'campo-b' : null, String(reg[k]))); d.appendChild(p);
       });
@@ -329,12 +353,12 @@
     } else d.textContent = `No hay registros con ese valor en «${campo}».`;
     const pl = $('pills'); pl.replaceChildren();
     if (hay) for (let j = Math.max(0, pos[0] - 5); j <= Math.min(n - 1, pos[0] + 5); j++) {
-      const p = el('span', 'pill' + (j === pos[0] ? ' hit' : ''), String(s.orden[j][campo])); p.title = `Fila ${j + 1}: ${s.orden[j][campo]}`; pl.appendChild(p);
+      const p = el('span', 'pill' + (j === pos[0] ? ' hit' : ''), String(arr[j][campo])); p.title = `Fila ${j + 1}: ${arr[j][campo]}`; pl.appendChild(p);
     }
     pintarProgBusq(100, hay ? 'Búsqueda completada' : 'Búsqueda completada: sin coincidencias', animar);
     $('bb-tiempo').textContent = tNs(r.ns); $('bb-cmp').textContent = P.fmt(r.cmp); $('bb-hall').textContent = P.fmt(pos.length);
-    // La tabla se arma SOLO con registros de s.orden, usando las posiciones devueltas por la búsqueda (máx. 100).
-    const hallados = pos.slice(0, 100).map(i => [i, s.orden[i]]);
+    // La tabla se arma SOLO con registros del arreglo en que se buscó (el ordenado, o el CSV cargado si aún no se ordenó), con las posiciones devueltas por la búsqueda (máx. 100).
+    const hallados = pos.slice(0, 100).map(i => [i, arr[i]]);
     P.tabla($('t-hallados'), ['Fila', ...P.CAMPOS.map(c => c.n)], hallados.map(([i, reg]) => [i + 1, ...P.CAMPOS.map(c => reg[c.n])]));
     P.resaltarCol($('t-hallados'), 1 + P.CAMPOS.findIndex(c => c.n === campo));    // resalta la columna del campo buscado
   }
@@ -500,19 +524,20 @@
     pedir('orden');
   }
   function renderBusq() {
-    const s = A(), ok = !!(s && s.orden);
-    $('btn-metodo').disabled = !ok; $('k-metodo-busq').textContent = s && s.metodo ? s.metodo : '—';
-    if (!ok) P.msg('info-metodo', 'Primero ejecuta un ordenamiento.');
-    else if (!s.metodo) P.msg('info-metodo', 'Pulsa «Ejecutar búsqueda» para elegir el método de búsqueda.');
+    const s = A();
+    $('btn-metodo').disabled = false;                                   // el botón siempre está habilitado
+    $('k-metodo-busq').textContent = s ? (s.metodo || '—') : (S.metodoVacio ? 'Búsqueda Lineal' : '—');
+    if (!s) P.msg('info-metodo', S.metodoVacio ? 'Método seleccionado: Búsqueda Lineal. Aún no hay datos: carga un CSV en «Carga de Datos» para poder buscar.' : 'Pulsa «Ejecutar búsqueda». Para buscar, primero carga un CSV en «Carga de Datos».');
+    else if (!s.metodo) P.msg('info-metodo', 'Pulsa «Ejecutar búsqueda» para elegir el método de búsqueda.' + (s.orden ? '' : ' Mientras el CSV no esté ordenado, solo se usa la búsqueda lineal.'));
     else P.msg('info-metodo', ...s.infoMetodo);
-    const f = $('form-busq'); f.hidden = !(ok && s.metodo);
+    const f = $('form-busq'); f.hidden = !(s && s.metodo);
     if (!f.hidden) {
       const sel = $('campo-busq'), bin = s.metodo === 'Búsqueda Binaria';
       sel.replaceChildren(...P.CAMPOS.map(c => new Option(c.n, c.n)));
       sel.value = bin ? s.campo : (s.campoBusq || P.CAMPOS[0].n); sel.disabled = bin; sel.classList.add('resaltado'); $('btn-buscar').disabled = s.bloqBin;
       $('valor-busq').value = s.valorTxt || '';
     }
-    pintarOpciones(); pintarBusq(ok ? s : null, false);
+    pintarOpciones(); pintarBusq(s, false);
   }
   function renderChip() {
     const s = A(), c = $('activo'); c.className = 'activo' + (s ? ' on' : ''); c.replaceChildren();
@@ -523,3 +548,4 @@
 
   renderTodo();
 })(window.P21);
+
