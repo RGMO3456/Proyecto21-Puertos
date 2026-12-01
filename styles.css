@@ -212,3 +212,9 @@ body.fondo-oscuro .titulo svg{box-shadow:0 0 0 2px #5b7aa8}
 .prog-b i.corre{background-image:linear-gradient(45deg,rgba(255,255,255,.3) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.3) 50%,rgba(255,255,255,.3) 75%,transparent 75%);background-size:1rem 1rem;animation:franjas .6s linear infinite}
 @keyframes franjas{to{background-position:1rem 0}}
 .verif{margin:.6rem 0 0;font-weight:700;color:var(--ok);white-space:normal;overflow-wrap:anywhere}.verif.mal{color:var(--mal)}.verif:empty{display:none}
+
+.campo-ico.invalido{border-color:var(--mal)}
+.pasos li.act{background:var(--azul);border-color:var(--azul);color:#fff;font-weight:700}.pasos li.hecho{background:var(--tinte);color:var(--navy);font-weight:700}
+.prog-b i.corre{background-image:linear-gradient(45deg,rgba(255,255,255,.3) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.3) 50%,rgba(255,255,255,.3) 75%,transparent 75%);background-size:1rem 1rem;animation:franjas .6s linear infinite}
+@keyframes franjas{to{background-position:1rem 0}}
+.verif{margin:.6rem 0 0;font-weight:700;color:var(--ok);white-space:normal;overflow-wrap:anywhere}.verif.mal{color:var(--mal)}.verif:empty{display:none}
