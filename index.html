@@ -40,8 +40,8 @@
     <span class="avatar"><svg aria-hidden="true"><use href="#i-user"/></svg></span>
     <h1>Registro de Usuario</h1>
     <p>Ingresa tus datos para comenzar a explorar los métodos de ordenamiento y búsqueda.</p>
-    <label class="campo-ico"><svg aria-hidden="true"><use href="#i-user"/></svg><input id="in-nombre" type="text" maxlength="30" placeholder="Nombre de usuario" aria-label="Nombre de usuario"></label>
-    <label class="campo-ico"><svg aria-hidden="true"><use href="#i-lock"/></svg><input id="in-clave" type="password" maxlength="40" placeholder="Clave (opcional)" aria-label="Clave (opcional)"></label>
+    <label class="campo-ico"><svg aria-hidden="true"><use href="#i-user"/></svg><input id="in-nombre" type="text" maxlength="30" placeholder="Nombre de usuario" aria-label="Nombre de usuario" aria-required="true"></label>
+    <label class="campo-ico"><svg aria-hidden="true"><use href="#i-lock"/></svg><input id="in-clave" type="password" maxlength="40" placeholder="Clave" aria-label="Clave" aria-required="true"></label>
     <p id="msg-login" class="msg" role="alert"></p>
     <button type="submit" id="btn-ingresar" class="btn grande">Ingresar</button>
     <button type="button" id="btn-sin-clave" class="btn grande sec">Ingresar sin clave</button>
@@ -182,12 +182,12 @@
     <!-- 4. BÚSQUEDA -->
     <section id="v-busq" class="vista" hidden>
       <h2 class="titulo"><svg aria-hidden="true"><use href="#i-search"/></svg>Búsqueda</h2>
-      <p class="sub">Ejecuta una búsqueda aleatoria sobre el arreglo ya ordenado y observa el resultado.</p>
+      <p class="sub">Ejecuta una búsqueda y observa el resultado. Con el CSV ordenado se elige al azar entre lineal y binaria; sin ordenar, solo se usa la lineal.</p>
       <div class="ctrl">
-        <button id="btn-metodo" class="btn grande" disabled><svg aria-hidden="true"><use href="#i-play"/></svg>Ejecutar búsqueda</button>
+        <button id="btn-metodo" class="btn grande"><svg aria-hidden="true"><use href="#i-play"/></svg>Ejecutar búsqueda</button>
         <div class="info"><svg aria-hidden="true"><use href="#i-dice"/></svg><div><span>Método seleccionado aleatoriamente</span><b id="k-metodo-busq">—</b></div></div>
       </div>
-      <pre id="info-metodo" class="msg">Primero ejecuta un ordenamiento.</pre>
+      <pre id="info-metodo" class="msg">Pulsa «Ejecutar búsqueda». Para buscar, primero carga un CSV en «Carga de Datos».</pre>
       <div id="form-busq" class="form-busq" hidden>
         <label>Campo a buscar <select id="campo-busq"></select></label>
         <label>Valor a buscar <input id="valor-busq" type="text" autocomplete="off"></label>
@@ -206,7 +206,7 @@
         <div class="panel"><h3><svg class="ico-s" aria-hidden="true"><use href="#i-timer"/></svg>Última ejecución</h3>
           <dl class="bench"><dt>Tiempo de ejecución</dt><dd id="bb-tiempo">—</dd><dt>Comparaciones</dt><dd id="bb-cmp">—</dd><dt>Coincidencias</dt><dd id="bb-hall">—</dd></dl></div>
       </div>
-      <h3>Coincidencias (registros del arreglo ordenado)</h3>
+      <h3 id="tit-hallados">Coincidencias (registros del arreglo ordenado)</h3>
       <div id="t-hallados" class="scroll tabla-alta"></div>
       <p class="nota">La búsqueda lineal permite consultar cualquiera de los 10 campos. La búsqueda binaria requiere que los datos estén ordenados previamente por el campo clave seleccionado. Los resultados muestran la fila correspondiente y hasta 100 coincidencias; la columna del campo buscado aparece resaltada.</p>
     </section>
@@ -317,3 +317,4 @@
 <script src="app.js"></script>
 </body>
 </html>
+
