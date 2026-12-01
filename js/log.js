@@ -33,3 +33,4 @@
     ['ejecucion', 'conjunto', 'registros', 'campo', 'metodo', 'valor', 'tiempo_ns', 'comparaciones', 'coincidencias'],
     H.busq.map(e => [e.n, conj, e.total, e.campo, e.metodo, e.valor, e.ns, e.cmp, e.hallados]));
 })(window.P21);
+
