@@ -176,6 +176,14 @@
 
   /* ---------- cantidad de registros a visualizar ---------- */
   const CTLS = [];
+  const ALGOS_LISTA = ['Radix Sort', 'Counting Sort', 'Quick Sort', 'Merge Sort', 'Heap Sort', 'Bucket Sort'];
+  // El algoritmo que realmente se ejecutó (r.alg, el mismo que usa P.ordenar) queda en verde; los demás permanecen en blanco.
+  function marcarAlgoritmo(alg) {
+    document.querySelectorAll('#lista-algos li').forEach(li => {
+      const on = li.dataset.alg === alg; li.classList.toggle('ejecutado', on);
+      if (on) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current');
+    });
+  }
   function validarN(raw) {
     const t = String(raw).trim();
     if (!t) return { msg: 'Escribe una cantidad.' };
@@ -198,6 +206,11 @@
     const aplicar = () => { const r = validarN(inp.value); err.textContent = r.msg || ''; inp.setAttribute('aria-invalid', r.msg ? 'true' : 'false'); if (!r.msg) setN(r.n); };
     btn.addEventListener('click', aplicar); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aplicar(); } });
     div.append(l1, sel, l2, inp, btn, err, el('p', 'nota', `Límite máximo estable: ${P.fmt(LIM)} registros por tabla; con más filas la página se vuelve lenta. Si el conjunto tiene menos registros, se muestran todos.`));
+    if (div.hasAttribute('data-algos')) {   // lista de algoritmos a la derecha del selector de cantidad (solo en Ordenación)
+      const ul = el('ul', 'lista-algos'); ul.id = 'lista-algos'; ul.setAttribute('aria-label', 'Algoritmos de ordenamiento');
+      ALGOS_LISTA.forEach(a => { const li = el('li', null, a); li.dataset.alg = a; ul.appendChild(li); });
+      div.classList.add('con-algos'); div.insertBefore(ul, err);      // en la misma línea que los controles (antes del aviso y la nota)
+    }
     CTLS.push({ sel, inp, err, per });
   }
   function sincCtl() {
@@ -513,7 +526,7 @@
     if (!s) P.msg('res-orden', 'Primero carga un CSV en «Carga de Datos».');
     else if (!r) P.msg('res-orden', `Datos de ${CONJ[s.id].etiqueta} listos (${P.fmt(s.registros.length)} registros). Ejecuta la ordenación.`);
     else P.msg('res-orden', s.resTxt, 'ok');
-    $('k-metodo').textContent = r ? r.alg : '—'; $('k-campo').textContent = 'Campo clave: ' + (r ? `${r.campo} (clave ${r.clave})` : '—');
+    $('k-metodo').textContent = r ? r.alg : '—'; marcarAlgoritmo(r ? r.alg : null); $('k-campo').textContent = 'Campo clave: ' + (r ? `${r.campo} (clave ${r.clave})` : '—');
     $('b-tiempo').textContent = r ? tNs(r.ns) : '—'; $('b-cmp').textContent = r ? P.fmt(r.cmp) : '—'; $('b-mov').textContent = r ? P.fmt(r.mov) : '—';
     const eo = $('k-estado-orig'), o = s && s.orig;
     eo.textContent = o ? 'Datos originales: ' + (o.ordenado ? 'YA ORDENADOS' : 'NO ORDENADOS') : 'Datos originales: —'; eo.className = o && o.ordenado ? 'est-ok' : 'est-bad';
@@ -548,4 +561,3 @@
 
   renderTodo();
 })(window.P21);
-
