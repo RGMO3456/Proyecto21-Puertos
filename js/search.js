@@ -22,3 +22,4 @@
     return { pos, cmp, ms, ns: Math.round(ms * 1e6) };
   };
 })(window.P21);
+
