@@ -18,4 +18,3 @@
   P.tablaRegistros = (cont, regs, desde) =>
     P.tabla(cont, ['Reg#', ...P.CAMPOS.map(c => c.n)], regs.map((r, i) => [desde + i, ...P.CAMPOS.map(c => r[c.n])]));
 })(window.P21);
-
