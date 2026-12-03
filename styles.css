@@ -216,7 +216,6 @@ body.fondo-oscuro .titulo svg{box-shadow:0 0 0 2px #5b7aa8}
 .campo-ico.invalido{border-color:var(--mal)}
 
 /* Lista de algoritmos de Ordenación (a la derecha de «Registros a visualizar»): usa el espacio libre de la misma línea y no cambia el alto de la fila */
-.lista-algos{flex:0 0 12.4rem;width:12.4rem;margin:-.35rem 0 -.35rem auto;padding:.2rem .3rem;list-style:none;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:0 .25rem;background:var(--navy);border-radius:8px}
+.lista-algos{flex:0 0 12.4rem;width:12.4rem;margin:-.35rem clamp(0px,calc((100vw - 1400px) * .55),300px) -.35rem auto;padding:.2rem .3rem;list-style:none;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:0 .25rem;background:var(--navy);border-radius:8px}
 .lista-algos li{color:#fff;font-size:.72rem;font-weight:600;line-height:1.15;padding:.02rem .35rem;border-radius:5px;white-space:nowrap;text-align:left}
 .lista-algos li.ejecutado{background:#178243}
-
